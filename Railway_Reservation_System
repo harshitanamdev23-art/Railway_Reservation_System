@@ -1,0 +1,344 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define MAX_TICKETS 1000
+#define MAX_PASSENGERS 6
+
+typedef struct {
+    int trainNo;
+    char trainName[50];
+    char source[30];
+    char destination[30];
+    float fare;
+    int totalSeats;
+} Train;
+
+typedef struct {
+    int pnr;
+    int trainNo;
+    char trainName[50];
+    char passengerName[MAX_PASSENGERS][50];
+    int age[MAX_PASSENGERS];
+    int passengerCount;
+    char source[30];
+    char destination[30];
+    float totalFare;
+    int cancelled;
+} Ticket;
+
+Train trains[] = {
+    {101, "Vindhya Express", "Satna", "Bhopal", 450, 100},
+    {102, "Shatabdi Express", "Delhi", "Bhopal", 900, 100},
+    {103, "Rajdhani Express", "Delhi", "Mumbai", 1500, 100},
+    {104, "Garib Rath", "Bhopal", "Delhi", 650, 100},
+    {105, "Duronto Express", "Mumbai", "Kolkata", 1200, 100}
+};
+
+int trainCount = 5;
+
+void showTrains();
+void bookTicket();
+void viewTickets();
+void searchTicket();
+void cancelTicket();
+void saveTickets();
+void loadTickets();
+void mainMenu();
+
+Ticket tickets[MAX_TICKETS];
+int ticketCount = 0;
+
+int generatePNR() {
+    return 100000 + rand() % 900000;
+}
+
+void showTrains() {
+    printf("\n==============================================================\n");
+    printf("                    AVAILABLE TRAINS\n");
+    printf("==============================================================\n");
+
+    printf("%-8s %-22s %-15s %-15s %-10s\n",
+           "Number", "Train Name", "Source", "Destination", "Fare");
+
+    for (int i = 0; i < trainCount; i++) {
+        printf("%-8d %-22s %-15s %-15s Rs.%-10.2f\n",
+               trains[i].trainNo,
+               trains[i].trainName,
+               trains[i].source,
+               trains[i].destination,
+               trains[i].fare);
+    }
+}
+
+void bookTicket() {
+    if (ticketCount >= MAX_TICKETS) {
+        printf("\nBooking storage is full!\n");
+        return;
+    }
+
+    showTrains();
+
+    int trainNo, found = -1;
+
+    printf("\nEnter Train Number: ");
+    scanf("%d", &trainNo);
+
+    for (int i = 0; i < trainCount; i++) {
+        if (trains[i].trainNo == trainNo) {
+            found = i;
+            break;
+        }
+    }
+
+    if (found == -1) {
+        printf("\nInvalid Train Number!\n");
+        return;
+    }
+
+    Ticket t;
+
+    t.trainNo = trains[found].trainNo;
+    strcpy(t.trainName, trains[found].trainName);
+    strcpy(t.source, trains[found].source);
+    strcpy(t.destination, trains[found].destination);
+    t.cancelled = 0;
+
+    printf("\nEnter Number of Passengers (1-%d): ", MAX_PASSENGERS);
+    scanf("%d", &t.passengerCount);
+
+    if (t.passengerCount < 1 || t.passengerCount > MAX_PASSENGERS) {
+        printf("\nInvalid Passenger Count!\n");
+        return;
+    }
+
+    for (int i = 0; i < t.passengerCount; i++) {
+        printf("\nPassenger %d Name: ", i + 1);
+        scanf(" %[^\n]", t.passengerName[i]);
+
+        printf("Passenger %d Age: ", i + 1);
+        scanf("%d", &t.age[i]);
+
+        if (t.age[i] < 0 || t.age[i] > 120) {
+            printf("Invalid age!\n");
+            return;
+        }
+    }
+
+    t.totalFare = trains[found].fare * t.passengerCount;
+    t.pnr = generatePNR();
+
+    tickets[ticketCount++] = t;
+
+    saveTickets();
+
+    printf("\n========================================\n");
+    printf("         BOOKING SUCCESSFUL!\n");
+    printf("========================================\n");
+    printf("PNR Number      : %d\n", t.pnr);
+    printf("Train           : %s\n", t.trainName);
+    printf("Train Number    : %d\n", t.trainNo);
+    printf("Source          : %s\n", t.source);
+    printf("Destination     : %s\n", t.destination);
+    printf("Passengers      : %d\n", t.passengerCount);
+    printf("Total Fare      : Rs. %.2f\n", t.totalFare);
+    printf("========================================\n");
+}
+
+void viewTickets() {
+    if (ticketCount == 0) {
+        printf("\nNo Tickets Booked Yet!\n");
+        return;
+    }
+
+    printf("\n================ BOOKED TICKETS ================\n");
+
+    for (int i = 0; i < ticketCount; i++) {
+        if (!tickets[i].cancelled) {
+            printf("\nPNR: %d\n", tickets[i].pnr);
+            printf("Train: %s (%d)\n",
+                   tickets[i].trainName, tickets[i].trainNo);
+            printf("Route: %s -> %s\n",
+                   tickets[i].source, tickets[i].destination);
+
+            printf("Passengers:\n");
+
+            for (int j = 0; j < tickets[i].passengerCount; j++) {
+                printf("  %d. %s | Age: %d\n",
+                       j + 1,
+                       tickets[i].passengerName[j],
+                       tickets[i].age[j]);
+            }
+
+            printf("Total Fare: Rs. %.2f\n",
+                   tickets[i].totalFare);
+            printf("--------------------------------------------\n");
+        }
+    }
+}
+
+void searchTicket() {
+    int pnr, found = 0;
+
+    printf("\nEnter PNR Number: ");
+    scanf("%d", &pnr);
+
+    for (int i = 0; i < ticketCount; i++) {
+        if (tickets[i].pnr == pnr) {
+            found = 1;
+
+            if (tickets[i].cancelled) {
+                printf("\nThis Ticket Has Been Cancelled!\n");
+                return;
+            }
+
+            printf("\n========== TICKET DETAILS ==========\n");
+            printf("PNR Number   : %d\n", tickets[i].pnr);
+            printf("Train        : %s\n", tickets[i].trainName);
+            printf("Train Number : %d\n", tickets[i].trainNo);
+            printf("Source       : %s\n", tickets[i].source);
+            printf("Destination  : %s\n", tickets[i].destination);
+
+            for (int j = 0; j < tickets[i].passengerCount; j++) {
+                printf("\nPassenger %d: %s\n",
+                       j + 1,
+                       tickets[i].passengerName[j]);
+                printf("Age: %d\n", tickets[i].age[j]);
+            }
+
+            printf("Total Fare   : Rs. %.2f\n",
+                   tickets[i].totalFare);
+            printf("===================================\n");
+            break;
+        }
+    }
+
+    if (!found) {
+        printf("\nTicket Not Found!\n");
+    }
+}
+
+void cancelTicket() {
+    int pnr, found = 0;
+
+    printf("\nEnter PNR Number to Cancel: ");
+    scanf("%d", &pnr);
+
+    for (int i = 0; i < ticketCount; i++) {
+        if (tickets[i].pnr == pnr) {
+            found = 1;
+
+            if (tickets[i].cancelled) {
+                printf("\nTicket Already Cancelled!\n");
+                return;
+            }
+
+            tickets[i].cancelled = 1;
+            saveTickets();
+
+            printf("\nTicket Cancelled Successfully!\n");
+            printf("PNR Number: %d\n", pnr);
+            break;
+        }
+    }
+
+    if (!found) {
+        printf("\nPNR Number Not Found!\n");
+    }
+}
+
+void saveTickets() {
+    FILE *fp = fopen("tickets.dat", "wb");
+
+    if (fp == NULL) {
+        printf("\nError Saving Tickets!\n");
+        return;
+    }
+
+    fwrite(&ticketCount, sizeof(int), 1, fp);
+    fwrite(tickets, sizeof(Ticket), ticketCount, fp);
+
+    fclose(fp);
+}
+
+void loadTickets() {
+    FILE *fp = fopen("tickets.dat", "rb");
+
+    if (fp == NULL) {
+        return;
+    }
+
+    fread(&ticketCount, sizeof(int), 1, fp);
+
+    if (ticketCount < 0 || ticketCount > MAX_TICKETS) {
+        ticketCount = 0;
+        fclose(fp);
+        return;
+    }
+
+    fread(tickets, sizeof(Ticket), ticketCount, fp);
+
+    fclose(fp);
+}
+
+void mainMenu() {
+    int choice;
+
+    do {
+        printf("\n\n");
+        printf("============================================\n");
+        printf("       RAILWAY RESERVATION SYSTEM\n");
+        printf("============================================\n");
+        printf("1. View Available Trains\n");
+        printf("2. Book Ticket\n");
+        printf("3. View All Booked Tickets\n");
+        printf("4. Search Ticket by PNR\n");
+        printf("5. Cancel Ticket\n");
+        printf("6. Exit\n");
+        printf("============================================\n");
+        printf("Enter Your Choice: ");
+
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1:
+                showTrains();
+                break;
+
+            case 2:
+                bookTicket();
+                break;
+
+            case 3:
+                viewTickets();
+                break;
+
+            case 4:
+                searchTicket();
+                break;
+
+            case 5:
+                cancelTicket();
+                break;
+
+            case 6:
+                printf("\nThank You for Using Railway Reservation System!\n");
+                break;
+
+            default:
+                printf("\nInvalid Choice! Please Try Again.\n");
+        }
+
+    } while (choice != 6);
+}
+
+int main() {
+    srand((unsigned int)time(NULL));
+
+    loadTickets();
+
+    mainMenu();
+
+    return 0;
+}
